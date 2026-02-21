@@ -1,0 +1,131 @@
+{
+  "type": "vector.function",
+  "output_length": {
+    "$starlark": "len(input['titles'])"
+  },
+  "input_split": {
+    "$starlark": "[{'game_description': input['game_description'], 'titles': [t]} for t in input['titles']]"
+  },
+  "input_merge": {
+    "$starlark": "{'game_description': input[0]['game_description'], 'titles': [t for i in input for t in i['titles']]}"
+  },
+  "input_schema": {
+    "type": "object",
+    "description": "A game description and a list of candidate titles to rank by thematic fit.",
+    "properties": {
+      "game_description": {
+        "type": "string",
+        "description": "A description of the video game, including its setting, themes, subject matter, narrative, mechanics, mood, and central conceit."
+      },
+      "titles": {
+        "type": "array",
+        "description": "A list of candidate titles to evaluate and rank by thematic fit to the game.",
+        "minItems": 2,
+        "items": {
+          "type": "string",
+          "description": "A candidate video game title."
+        }
+      }
+    },
+    "required": [
+      "game_description",
+      "titles"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'I need to name a video game. Here is a description:\\n\\n' + input['game_description'] + '\\n\\nSuggest a title that connects to what this game is truly about beneath its surface — its core themes and deeper meaning, not just its setting or mechanics.'"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': t}] for t in input['titles']]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "developer",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a creative director who specializes in naming video games. You believe the best titles carry layered meaning that unfolds as the player progresses through the game. The ideal title is one whose full significance a player would only grasp after finishing the game — looking back and feeling the name was the right one all along."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Name this game:\\n\\n' + input['game_description']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': t}] for t in input['titles']]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Here is a video game I am developing:\\n\\n' + input['game_description']"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I've read through your game description carefully. I can see both the surface-level elements and the deeper themes at work. I'd be happy to help you find the right name."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is the one title that feels so natural for this game that it would feel wrong to call it anything else — the name that captures its identity, tone, and essence as a whole?"
+            }
+          ]
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': t}] for t in input['titles']]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    }
+  ],
+  "description": "Ranks candidate video game titles by thematic fit to a game. Evaluates each title on thematic depth, retrospective resonance, and essential fit — favoring titles meaningfully tethered to the game's core identity over those that are clever but thematically disconnected."
+}
